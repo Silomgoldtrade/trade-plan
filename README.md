@@ -12,10 +12,8 @@ Upload a new HTML file and every link updates itself. Pages that people already 
 |---|---|
 | Latest XAUUSD | https://silomgoldtrade.github.io/trade-plan/xauusd/ |
 | Latest BTCUSD | https://silomgoldtrade.github.io/trade-plan/btcusd/ |
-| Home (both pairs + recent plans) | https://silomgoldtrade.github.io/trade-plan/ |
-| Archive (every plan) | https://silomgoldtrade.github.io/trade-plan/archive/ |
 
-These links never change. Send them once and pin them in your LINE or Telegram group.
+Only these two pages exist. There is no home page or archive, so viewers cannot browse other or older plans (any other address shows 404). These links never change. Send them once and pin them in your LINE or Telegram group.
 ลิงก์ไม่เปลี่ยน ส่งครั้งเดียวแล้วปักหมุดไว้ในกลุ่มได้เลย
 
 ## Workflow · ขั้นตอน
@@ -27,7 +25,7 @@ These links never change. Send them once and pin them in your LINE or Telegram g
    - **Browser (easiest, works on phone):** open https://github.com/Silomgoldtrade/trade-plan/upload/main/uploads, drag the file in, then press **Commit changes**.
    - **Windows:** drag the file onto `publish.bat` (needs Git for Windows and this repo cloned on your PC).
    - **Mac/Linux:** `./publish.sh XAUUSD_2026-12-07_0900.html`
-4. **Done.** GitHub Actions rebuilds the site in about 1–2 minutes. The newest file for each pair becomes the page at its fixed link. Older files stay in the archive.
+4. **Done.** GitHub Actions rebuilds the site in about 1–2 minutes. The newest file for each pair becomes the page at its fixed link. Older files are not published.
 
 ขั้นตอนภาษาไทย:
 1. วิเคราะห์ → export แผนเป็นไฟล์ `.html`
@@ -68,14 +66,13 @@ Note: deleted files disappear from the site and the folder, but they remain in t
 uploads/*.html ──push──▶ GitHub Action ──▶ scripts/build.py ──▶ GitHub Pages
                                              ├─ /xauusd/        newest XAUUSD file
                                              ├─ /btcusd/        newest BTCUSD file
-                                             ├─ /archive/...    every file
                                              └─ /version.json   open pages poll this every 60 s
 ```
 
 "Newest" means the file most recently committed to `uploads/`. Uploading an older file name again counts as newest.
 GitHub Pages can cache pages for up to 10 minutes; the auto-refresh adds a cache-busting `?v=` so viewers get the new plan right away.
 
-Test locally: `python3 scripts/build.py && python3 -m http.server -d _site`, then open http://localhost:8000.
+Test locally: `python3 scripts/build.py && python3 -m http.server -d _site`, then open http://localhost:8000/xauusd/.
 
 ---
 For information only. Not financial advice.
