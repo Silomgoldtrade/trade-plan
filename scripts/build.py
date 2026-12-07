@@ -76,11 +76,27 @@ HEAD_INJECT = """
   @media print{body{display:none!important}}
   #tp-badge{position:fixed;right:10px;bottom:10px;z-index:2147483647;font:12px/1.4 system-ui,sans-serif;
     background:rgba(17,24,39,.85);color:#f9fafb;padding:4px 10px;border-radius:999px;pointer-events:none}
+  #tp-sup{position:fixed;left:12px;bottom:44px;z-index:2147483646;max-width:min(340px,calc(100vw - 24px));
+    font:14px/1.45 system-ui,sans-serif;background:rgba(17,24,39,.94);color:#f9fafb;border:1px solid rgba(245,179,1,.5);
+    border-radius:14px;padding:12px 36px 12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35);opacity:0;transform:translateY(12px);
+    transition:opacity .4s,transform .4s;pointer-events:none}
+  #tp-sup.on{opacity:1;transform:none;pointer-events:auto}
+  #tp-sup a.go{display:inline-block;margin-top:8px;background:#f5b301;color:#111;font-weight:700;text-decoration:none;
+    padding:8px 14px;border-radius:10px;min-height:40px}
+  #tp-sup small{display:block;margin-top:6px;color:#94a3b8;font-size:11px}
+  #tp-sup button{position:absolute;top:4px;right:4px;width:32px;height:32px;border:0;background:none;color:#94a3b8;font-size:18px;cursor:pointer}
+  @media (prefers-reduced-motion:reduce){#tp-sup{transition:none}}
 </style>
 """
 
 BODY_INJECT = """
 <div id="tp-badge">%(badge)s</div>
+<aside id="tp-sup" role="complementary" aria-label="สนับสนุนผู้จัดทำ" hidden>
+  <button type="button" aria-label="ปิด">×</button>
+  🙏 ถ้าแผนนี้มีประโยชน์ สนับสนุนผู้จัดทำได้ด้วยการเปิดบัญชี Exness ผ่านลิงก์นี้<br>
+  <a class="go" href="https://one.toexness.com/a/phlc3bp6" target="_blank" rel="sponsored noopener">เปิดบัญชี Exness</a>
+  <small>ลิงก์พันธมิตร (Affiliate) · การเทรดมีความเสี่ยงสูง</small>
+</aside>
 <script id="tp-script">
 (function(){
   var block=function(e){e.preventDefault();return false;};
@@ -98,6 +114,24 @@ BODY_INJECT = """
     var d=t.closest('details'),id=t.tagName==='SUMMARY'&&d?d.id:(t.getAttribute('href')||'');
     goatcounter.count({path:'click '+location.pathname+' '+id,title:(t.textContent||'').trim().slice(0,60),event:true});
   });
+  (function(){
+    var b=document.getElementById('tp-sup');if(!b)return;
+    var K='tp-sup-off',ls;try{ls=window.localStorage;}catch(e){}
+    try{if(ls&&+ls.getItem(K)>Date.now())return;}catch(e){}
+    b.hidden=false;var shown=false;
+    function show(){if(shown)return;shown=true;b.classList.add('on');}
+    setTimeout(show,45000);
+    window.addEventListener('scroll',function(){
+      var h=document.documentElement;if((h.scrollTop+innerHeight)/h.scrollHeight>0.6)show();
+    },{passive:true});
+    b.querySelector('button').addEventListener('click',function(){
+      b.classList.remove('on');try{ls&&ls.setItem(K,String(Date.now()+7*864e5));}catch(e){}
+    });
+    b.querySelector('a.go').addEventListener('click',function(){
+      try{ls&&ls.setItem(K,String(Date.now()+30*864e5));}catch(e){}
+      if(window.goatcounter&&goatcounter.count)goatcounter.count({path:'click exness',title:'Exness affiliate',event:true});
+    });
+  })();
   var pair=%(pair)s, stamp=%(stamp)s, url=%(version_url)s;
   if(!pair||!url)return;
   function check(){
