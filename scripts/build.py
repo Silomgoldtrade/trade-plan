@@ -23,9 +23,12 @@ import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent.parent
 UPLOADS = ROOT / "uploads"
+BANNERS = ROOT / "banners"   # affiliate banner images; one is picked at random per page view
+AFF = "https://one.toexness.com/a/phlc3bp6"
 SITE = ROOT / "_site"
 TZ = timezone(timedelta(hours=7), "ICT")  # Bangkok time
 
@@ -86,6 +89,10 @@ HEAD_INJECT = """
   #tp-sup small{display:block;margin-top:6px;color:#94a3b8;font-size:11px}
   #tp-sup button{position:absolute;top:4px;right:4px;width:32px;height:32px;border:0;background:none;color:#94a3b8;font-size:18px;cursor:pointer}
   @media (prefers-reduced-motion:reduce){#tp-sup{transition:none}}
+  .tp-ad{max-width:728px;margin:12px auto;padding:0 12px;text-align:center}
+  .tp-ad a{display:block;border-radius:10px;overflow:hidden;line-height:0}
+  .tp-ad img{width:100%;height:auto;display:block}
+  .tp-ad small{display:block;margin-top:3px;font:11px/1.4 system-ui,sans-serif;color:#94a3b8;text-align:right}
 </style>
 """
 
@@ -132,6 +139,19 @@ BODY_INJECT = """
       if(window.goatcounter&&goatcounter.count)goatcounter.count({path:'click exness',title:'Exness affiliate',event:true});
     });
   })();
+  (function(){
+    var L=%(banners)s,base=%(bbase)s;if(!L.length)return;
+    var i=Math.floor(Math.random()*L.length),j=L.length>1?(i+1+Math.floor(Math.random()*(L.length-1)))%%L.length:i;
+    function slot(n,lazy){
+      var d=document.createElement('div');d.className='tp-ad';
+      var a=document.createElement('a');a.href=%(aff)s;a.target='_blank';a.rel='sponsored noopener';
+      var im=document.createElement('img');im.src=base+L[n];im.alt='Exness';if(lazy)im.loading='lazy';
+      var s=document.createElement('small');s.textContent='โฆษณา · ลิงก์พันธมิตร Exness';
+      a.appendChild(im);d.appendChild(a);d.appendChild(s);return d;
+    }
+    document.body.insertBefore(slot(i,false),document.body.firstChild);
+    var bt=document.getElementById('tp-badge');document.body.insertBefore(slot(j,true),bt);
+  })();
   var pair=%(pair)s, stamp=%(stamp)s, url=%(version_url)s;
   if(!pair||!url)return;
   function check(){
@@ -150,7 +170,7 @@ BODY_INJECT = """
 
 
 def protect(src: str, *, badge: str, pair: str | None, stamp: str | None,
-            version_url: str | None) -> str:
+            version_url: str | None, banners: list[str] | None = None, bbase: str = "../banners/") -> str:
     """Insert the protection/auto-update snippets into an HTML document."""
     head = HEAD_INJECT
     body = BODY_INJECT % {
@@ -158,6 +178,9 @@ def protect(src: str, *, badge: str, pair: str | None, stamp: str | None,
         "pair": json.dumps(pair),
         "stamp": json.dumps(stamp),
         "version_url": json.dumps(version_url),
+        "banners": json.dumps(banners or []),
+        "bbase": json.dumps(bbase),
+        "aff": json.dumps(AFF),
     }
     if re.search(r"<head[^>]*>", src, re.I):
         src = re.sub(r"(<head[^>]*>)", lambda m: m.group(1) + head, src, count=1, flags=re.I)
@@ -187,6 +210,13 @@ def main() -> int:
         shutil.rmtree(SITE)
     SITE.mkdir()
     (SITE / ".nojekyll").write_text("")
+    ads = []
+    if BANNERS.is_dir():
+        (SITE / "banners").mkdir()
+        for b in sorted(BANNERS.iterdir()):
+            if b.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp", ".gif"):
+                shutil.copy2(b, SITE / "banners" / b.name)
+                ads.append(quote(b.name))
 
     files = sorted(p for p in UPLOADS.rglob("*") if p.is_file() and p.suffix.lower() in (".html", ".htm"))
     plans = []
@@ -209,13 +239,13 @@ def main() -> int:
             stamp = f"{latest['ts']}-{hashlib.sha1(latest['name'].encode()).hexdigest()[:8]}"
             src = latest["path"].read_text(encoding="utf-8", errors="replace")
             out.write_text(protect(src, badge=f"{meta['label']} · updated {fmt(latest['ts'])}",
-                                   pair=key, stamp=stamp, version_url="../version.json"),
+                                   pair=key, stamp=stamp, version_url="../version.json", banners=ads),
                            encoding="utf-8")
             version[key] = {"stamp": stamp, "updated": fmt(latest["ts"])}
         else:
             stamp = "none"
             out.write_text(protect(placeholder(meta["label"]), badge=f"{meta['label']} · waiting",
-                                   pair=key, stamp=stamp, version_url="../version.json"),
+                                   pair=key, stamp=stamp, version_url="../version.json", banners=ads),
                            encoding="utf-8")
             version[key] = {"stamp": stamp}
 
