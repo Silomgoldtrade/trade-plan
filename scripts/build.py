@@ -68,6 +68,8 @@ def fmt(ts: int) -> str:
 HEAD_INJECT = """
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<script>window.goatcounter={path:function(){return location.pathname},no_onload:/[?&]v=/.test(location.search)};</script>
+<script data-goatcounter="https://silomgoldtrade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <style id="tp-protect">
   html,body{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
   img{-webkit-user-drag:none;pointer-events:none}
@@ -89,6 +91,12 @@ BODY_INJECT = """
     var k=(e.key||'').toLowerCase();
     if((e.ctrlKey||e.metaKey)&&['s','p','u','c','a'].indexOf(k)>-1){block(e);}
     if(k==='f12'){block(e);}
+  });
+  document.addEventListener('click',function(e){
+    var t=e.target.closest&&e.target.closest('summary,nav a,a[href]');
+    if(!t||!window.goatcounter||!goatcounter.count)return;
+    var d=t.closest('details'),id=t.tagName==='SUMMARY'&&d?d.id:(t.getAttribute('href')||'');
+    goatcounter.count({path:'click '+location.pathname+' '+id,title:(t.textContent||'').trim().slice(0,60),event:true});
   });
   var pair=%(pair)s, stamp=%(stamp)s, url=%(version_url)s;
   if(!pair||!url)return;
