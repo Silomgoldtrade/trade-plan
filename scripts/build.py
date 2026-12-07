@@ -92,6 +92,7 @@ HEAD_INJECT = """
   .tp-ad{max-width:728px;margin:12px auto;padding:0 12px;text-align:center}
   .tp-ad a{display:block;border-radius:10px;overflow:hidden;line-height:0}
   .tp-ad img{width:100%;height:auto;display:block}
+  .tp-msg{margin:0 0 8px;font:14px/1.5 system-ui,sans-serif;color:#94a3b8;text-align:center}
   .tp-ad small{display:block;margin-top:3px;font:11px/1.4 system-ui,sans-serif;color:#94a3b8;text-align:right}
 </style>
 """
@@ -122,7 +123,7 @@ BODY_INJECT = """
     goatcounter.count({path:'click '+location.pathname+' '+id,title:(t.textContent||'').trim().slice(0,60),event:true});
   });
   (function(){
-    var b=document.getElementById('tp-sup');if(!b)return;
+    var b=document.getElementById('tp-sup');if(!b||%(banners)s.length)return;
     var K='tp-sup-off',ls;try{ls=window.localStorage;}catch(e){}
     try{if(ls&&+ls.getItem(K)>Date.now())return;}catch(e){}
     b.hidden=false;var shown=false;
@@ -150,7 +151,9 @@ BODY_INJECT = """
       a.appendChild(im);d.appendChild(a);d.appendChild(s);return d;
     }
     document.body.insertBefore(slot(i,false),document.body.firstChild);
-    var bt=document.getElementById('tp-badge');document.body.insertBefore(slot(j,true),bt);
+    var bt=document.getElementById('tp-badge'),bot=slot(j,true),m=document.createElement('p');
+    m.className='tp-msg';m.textContent='🙏 ถ้าแผนนี้มีประโยชน์ สนับสนุนผู้จัดทำได้ด้วยการเปิดบัญชี Exness ผ่านแบนเนอร์นี้';
+    bot.insertBefore(m,bot.firstChild);bot.style.marginBottom='56px';document.body.insertBefore(bot,bt);
   })();
   var pair=%(pair)s, stamp=%(stamp)s, url=%(version_url)s;
   if(!pair||!url)return;
