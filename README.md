@@ -49,7 +49,18 @@ Every published plan gets: right-click, text selection, copy, drag, Ctrl/Cmd+S/P
    (GitHub Pages on the free plan needs a public repo.)
 2. **Turn on Pages:** Settings → Pages → Build and deployment → Source: **GitHub Actions**.
 3. **Run it once:** Actions → *Publish trading plans* → **Run workflow** (or just upload a file).
-4. Delete `uploads/XAUUSD_sample.html` and `uploads/BTCUSD_sample.html` after your first real upload.
+4. The sample files in `uploads/` are removed automatically 3 days after your first real upload of each pair.
+
+## Auto-cleanup · ลบไฟล์เก่าอัตโนมัติ
+
+Every day at 00:17 Bangkok time (and on every upload), plans in `uploads/` that were uploaded more than **3 days** ago are deleted automatically.
+The newest plan of each pair is **always kept**, so the XAUUSD/BTCUSD links never go blank (for example over a weekend).
+To change the number of days, edit `KEEP_DAYS` in `.github/workflows/publish.yml`.
+
+ทุกวันเวลา 00:17 น. (และทุกครั้งที่อัปโหลด) ไฟล์ใน `uploads/` ที่อัปโหลดมานานกว่า **3 วัน** จะถูกลบเอง
+แต่แผนล่าสุดของแต่ละคู่จะ**ถูกเก็บไว้เสมอ** ลิงก์จึงไม่ว่างเปล่า
+
+Note: deleted files disappear from the site and the folder, but they remain in the repository's git history.
 
 ## How it works
 

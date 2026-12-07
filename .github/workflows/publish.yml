@@ -3,10 +3,12 @@ name: Publish trading plans
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 17 * * *"   # daily 00:17 Bangkok time: remove plans older than 3 days
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # lets the cleanup step delete old files from uploads/
   pages: write
   id-token: write
 
@@ -27,6 +29,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Remove plans older than 3 days
+        env:
+          KEEP_DAYS: "3"
+        run: |
+          python scripts/cleanup.py
+          if [ -n "$(git status --porcelain uploads)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+            git add -A uploads
+            git commit -m "Remove plans older than ${KEEP_DAYS} days"
+            git pull --rebase
+            git push
+          fi
       - run: python scripts/build.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
