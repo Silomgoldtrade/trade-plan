@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[SC] XAU Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&family=Sarabun:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a trading desk's morning sheet — calm, dense, decisive.
+   IDEA: a bullion dealer's printed briefing: verdict stamp first, then the ledger of parts.
+   PICTURE: verdict stamp + quick-plan cards + scenario probability bar as one band.
+   COLOUR and TYPE: ivory or night ground, ink, bullion gold accent; green/red only for buy/sell. Sarabun 800 titles, IBM Plex Sans Thai body.
+   LAYOUT: toolbar → header → verdict → quick cards → bar → sticky part links → collapsible part tables (cards on phones). */
+:root{color-scheme:light dark;--fs:16px;--bg:light-dark(#fbf8f1,#13110c);--card:light-dark(#fff,#1c1913);--head:light-dark(#f4efe3,#221e17);--ink:light-dark(#1a1712,#ece6d8);--mute:light-dark(#6b6457,#a59d8c);--line:light-dark(#e6dfcf,#2e2a21);--gold:light-dark(#9a6f00,#e5b53c);--buy:light-dark(#0a7a3e,#3ccf7d);--sell:light-dark(#c2261d,#f0645a);--wait:light-dark(#a86a00,#f2b14a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{font-size:var(--fs);scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Sarabun,"IBM Plex Sans Thai",sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(1.5rem,4vw,2.5rem);font-weight:800}
+h2{font-size:1.3rem;font-weight:700}
+.band{padding:clamp(14px,3vw,36px) max(4vw,14px);max-width:1240px;margin:0 auto}
+button{font:inherit;font-size:.9rem;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer}
+button:hover,button:focus-visible{border-color:var(--gold);color:var(--gold);outline:none}
+.tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding-bottom:0}
+.pairs{display:flex;gap:6px;margin-inline-end:auto}.pairs button[aria-selected=true]{background:var(--ink);color:var(--card);font-weight:700}
+.meta{color:var(--mute);font-size:.88rem;margin-top:6px}
+.fresh{display:inline-block;margin-top:6px;font-size:.85rem;padding:2px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+.fresh.old{color:var(--sell);border-color:var(--sell);font-weight:600}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end}
+.price{font:800 clamp(2rem,5vw,3.3rem)/1 Sarabun,sans-serif;color:var(--gold);white-space:nowrap;text-align:right}
+.price small{display:block;font:400 .8rem "IBM Plex Sans Thai";color:var(--mute);margin-top:6px}
+.verdict{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.stamp{font:800 clamp(1.6rem,4vw,2.5rem)/1 Sarabun,sans-serif;padding:14px 18px;border-radius:12px;border:3px solid currentColor;white-space:nowrap;text-align:center}
+.s-buy{color:var(--buy)}.s-sell{color:var(--sell)}.s-wait{color:var(--wait)}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:12px}
+.q{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--wait);border-radius:12px;padding:12px 14px}
+.q.buy{border-top-color:var(--buy)}.q.sell{border-top-color:var(--sell)}
+@keyframes fl{0%{background:var(--gold);color:#000}100%{}}.flash{animation:fl 1.2s}
+.stat{display:block;margin-top:6px;font-size:.85rem;color:var(--mute)}
+.lnk{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-decoration:none;font-size:.9rem}
+[hidden]{display:none!important}
+.static .tools{display:none}
+.q.hit{outline:3px solid var(--gold);outline-offset:2px}
+.q b{display:block;font-size:.8rem;color:var(--mute);font-weight:600}
+.q span{display:block;font:800 1.35rem/1.25 Sarabun,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q small{display:block;font-size:.82rem;color:var(--mute)}
+.bar{display:flex;height:34px;border-radius:8px;overflow:hidden;margin-top:14px;font-size:.8rem;font-weight:600;color:#fff}
+.bar div{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;padding:0 6px}
+.b-bull{background:var(--buy)}.b-bear{background:var(--sell)}.b-range{background:#8a8170}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--mute);margin-top:10px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:6px;padding:8px max(4vw,14px);max-width:1240px;margin:0 auto}
+nav a{flex:none;font-size:.88rem;color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:999px;border:1px solid var(--line);min-height:40px;display:flex;align-items:center}
+nav a:focus-visible,nav a:hover{border-color:var(--gold);color:var(--gold)}
+.scroll{overflow-x:auto}
+details{margin-bottom:18px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;gap:10px;align-items:center;min-height:52px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"▾";margin-left:auto;color:var(--mute);transition:transform .2s}
+details:not([open]) summary::after{transform:rotate(-90deg)}
+summary .st{font-size:.85rem;color:var(--mute);white-space:nowrap}
+.body{padding:0 12px 14px}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:.8rem;color:var(--mute);font-weight:600;background:var(--head);white-space:nowrap}
+td:first-child{font-weight:600}
+.close{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px;font-size:.95rem}
+.close div{border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:8px;padding:10px 12px}
+.close b{display:block;font-size:.8rem;color:var(--mute);font-weight:600}
+.note{font-size:.82rem;color:var(--mute);margin:10px 0 0}
+#up{position:fixed;right:14px;bottom:14px;z-index:6;border-radius:50%;box-shadow:0 2px 10px #0003;display:none}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s}
+footer{color:var(--mute);font-size:.82rem;border-top:1px solid var(--line)}
+@media(max-width:600px){.top,.verdict,.close{grid-template-columns:minmax(0,1fr)}.price{text-align:left}.tools{justify-content:flex-start}table{font-size:.82rem}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 6px;padding-inline-start:8.6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.8em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:600}.stack td:empty{display:none}#up{display:block}}
+@media(prefers-reduced-motion:reduce){summary::after{transition:none}}
+</style>
+<script>
+try{const t=localStorage.getItem('sc-theme');if(t)document.documentElement.dataset.theme=t;const f=localStorage.getItem('sc-fs');if(f)document.documentElement.style.setProperty('--fs',f+'px')}catch(e){}
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})
+</script>
+</head>
+<body>
+<div class="band tools">
+  <div class="pairs" id="pairs" role="tablist" aria-label="เลือกคู่เงิน"></div>
+  <button id="theme" aria-label="เปลี่ยนธีม">🌓 อัตโนมัติ</button>
+  <button id="fsm" aria-label="ลดขนาดตัวอักษร">A−</button>
+  <button id="fsp" aria-label="เพิ่มขนาดตัวอักษร">A+</button>
+  <button id="toggle">▾ ย่อทั้งหมด</button>
+  <button id="copy">📋 คัดลอกแผน</button>
+  <button id="exp" hidden>⬇ HTML</button>
+  <button id="ref">🔄 รีเฟรช</button>
+  <a class="lnk" id="upl" hidden target="_blank" rel="noopener">⬆ อัปโหลด</a>
+  <a class="lnk" id="pub" hidden target="_blank" rel="noopener">🌐 หน้าสาธารณะ</a>
+</div>
+<header class="band">
+  <div class="top">
+    <div>
+      <h1 id="title">[SC] Ultimate Silom GOD Killer v.3 1M-m1</h1>
+      <div class="meta" id="meta">กำลังโหลดข้อมูล…</div>
+      <span class="fresh" id="fresh">—</span>
+      <span class="fresh" id="live" hidden></span>
+      <span class="stat" id="stat"></span>
+    </div>
+    <div class="price" id="price">—<small>OANDA:XAUUSD</small></div>
+  </div>
+</header>
+<div class="band" style="padding-top:0">
+  <div class="verdict">
+    <div class="stamp s-wait" id="stamp">🟡 รอ</div>
+    <div id="why">—</div>
+  </div>
+  <div class="quick" id="quick"></div>
+  <div class="bar" id="bar"></div>
+  <div class="legend">🟢 ซื้อ · 🔴 ขาย · 🟡 รอ · ⏰ ช้าไปแล้ว · 🔄 รอรอบใหม่ · ⛔ ห้ามเทรด (ข่าวแรง) · 🔥 สำคัญ · 🔥🔥 สำคัญมาก · 🔥🔥🔥 สำคัญที่สุด</div>
+</div>
+<nav><div class="scroll" id="nav"></div></nav>
+<main class="band" id="parts"></main>
+<footer class="band" id="foot">⚠ ไม่ใช่คำแนะนำการลงทุน · การเทรดมีความเสี่ยงสูง · % เป็นการประเมิน ไม่ใช่การรับประกัน</footer>
+<button id="up" aria-label="กลับขึ้นบน">⬆</button>
+<div id="toast" role="status"></div>
+<script>window.SC_DATA={"meta": {"title": "[SC] Ultimate Silom GOD Killer v.3 1M-m1", "time": "อ. 15 ธ.ค. 2026 · 06:30 น.", "iso": "2026-12-15T06:30:00+07:00", "round": "เต็ม · Asia อังคาร", "version": "SC v1.0", "account": "2,000", "symbol": "OANDA:XAUUSD", "price": "3,659.3", "source": "ข้อมูล: OANDA:XAUUSD ผ่าน TradingView (1D/1H) + ปฏิทินข่าว US · สร้างโดย [SC] Cockpit", "verdict": {"label": "🟡 รอ", "why": "ทบทวนเมื่อวาน: จ. ขึ้นไปสูงสุด 3,747.7 ขาดอีก $2 ไม่ถึงโซนขาย 3,750 แล้วทุบลงไป 3,654 (ทิศถูก แต่ไม่ได้เข้า) · โซนซื้อ 3,710–3,716 ราคาถึงแล้วโดน SL 3,705 · วันนี้ราคา 3,659 อยู่กลางโซนห้ามเข้า (3,648–3,678) เหนือ PWL 3,642 · แผนหลัก 🔴 ขายเมื่อเด้งขึ้น 3,684–3,690 · แผนรอง 🟢 ซื้อหลังกวาด 3,638–3,644 · ⚠ คืนนี้ 20:30 น. มีข่าว PPI ให้ปิดออเดอร์ก่อน"}, "quick": [{"label": "🔴 SELL หลัก 🔥🔥", "value": "3,684–3,690", "sub": "SL 3,695 · TP1 3,682 · TP2 3,665 · 0.05 Lot", "kind": "sell"}, {"label": "🟢 BUY รอง (หลังกวาด)", "value": "3,638–3,644", "sub": "SL 3,633 · TP1 3,646 · TP2 3,660", "kind": "buy"}, {"label": "⛔ ห้ามเข้า (Death Valley)", "value": "3,648–3,678", "sub": "ราคาตอนนี้ 3,659 อยู่ในโซนนี้", "kind": "wait"}, {"label": "📰 ข่าว", "value": "PPI 20:30 น.", "sub": "คาด −0.2% (ก่อนหน้า +0.3%) · พ. 20:30 น. ข่าวยอดค้าปลีก", "kind": "wait"}]}, "scenarios": [{"name": "ลง/ทะลุ 3,642", "pct": 45, "kind": "bear"}, {"name": "แกว่ง 3,642–3,700", "pct": 35, "kind": "range"}, {"name": "เด้งขึ้น 3,712+", "pct": 20, "kind": "bull"}], "parts": [{"id": "p1", "short": "1 แนวโน้ม TF", "title": "🟩 Part 1: สรุปแนวโน้มทุก TF", "cols": ["TF", "แนวโน้ม", "โครงสร้าง", "แนวรับสำคัญ", "แนวต้านสำคัญ", "Liquidity Zone", "OB Zone", "ChoCH / Breakout", "✅ สถานะ", "📶 Volume (TF)", "🔮 มุมมอง + โอกาสเกิด"], "rows": [["1D", "🔴 ขาลง · LH ใหม่ที่ 3,748", "จ. ร่วง 3,729→3,666 (−$63) · ขึ้นไปไม่ถึง EMA21 ≈3,745 · ใต้ EMA50 3,882", "3,642 (PWL) / 3,631 / 3,571", "3,748 / 3,854 (PWH)", "ใต้ 3,642 (Stop ฝั่ง Long)", "Bull OB 3,646–3,665", "LH 3,748 \u003c 3,854 → ถ้าหลุด 3,642 = LL ยืนยันขาลง", "🟡 รอ", "จ. 0.52M (เบากว่า พฤ. 1.0M)", "ทดสอบ 3,642 45%"], ["4H", "🔴 ลง", "เพิ่งเด้งเสร็จ (คลื่น B จบที่ 3,748) แล้วลงต่อ", "3,654 / 3,642", "3,690 / 3,712", "ใต้ 3,654", "Bear OB 3,700–3,715", "CHoCH ลงที่ 3,700", "🟡 รอ", "—", "ลงต่อ 50%"], ["1H", "🔴 ลง · RSI 35", "ใต้ EMA21 3,683 และ EMA55 3,701", "3,654 / 3,642", "3,683–3,690 / 3,701", "EQL 3,654–3,658", "Bear OB 3,683–3,690", "BOS ลงที่ 3,680 (จ. US)", "🟡 รอ", "Vol ช่วงทุบ (US) สูงกว่าตอนนี้", "เด้งไป 3,684–3,690 ก่อนลง 45%"], ["Fib", "—", "3,748 → 3,654: 38.2% 3,690 · 50% 3,701 · 61.8% 3,712", "3,654", "3,690 🔥🔥 / 3,701", "—", "—", "ราคาใต้ 23.6% (3,676)", "🟡 รอ", "—", "—"], ["Session", "🌏 Asia อังคาร", "เปิด 3,662.5 · H 3,664.5 · L 3,658.1", "3,658", "3,665", "สองฝั่งกรอบ Asia", "—", "ยังไม่มี", "🟡 รอ", "Vol ต่ำ", "รอกรอบชัดก่อน"]], "plan": "🟡 รอ → 🔴 ขาย 3,684–3,690 / 🟢 ซื้อหลังกวาด 3,638–3,644", "risk": "1D ลง แต่ราคาใกล้ฐาน 3,642 → ไม่ไล่ขายราคานี้"}, {"id": "p2", "short": "2 13 กลยุทธ์", "title": "🧠🔥 Part 2: 13 Trading Strategies", "cols": ["#", "⚙️ คำสั่ง", "รายละเอียด", "Phase ราคา", "TF", "Trigger", "Entry / TP / SL", "✅ สถานะ", "📶 Volume (TF)", "🔮 มุมมอง + โอกาสเกิด"], "rows": [["1", "Dow Theory", "1D: HH 3,854 → HL 3,642 → LH 3,748 · ถ้าหลุด 3,642 = LL", "Markdown", "1D/4H", "ปิด 1D ใต้ 3,642", "ขายตาม P3", "🟡 รอ", "—", "ลง 45%"], ["2", "SMC", "Bear OB 3,683–3,690 (H1) · Bull OB 3,646–3,665", "Premium/Discount", "1H", "เด้งเข้า OB แล้วปฏิเสธ", "S 3,687 / TP 3,665 / SL 3,695", "🟡 รอ", "—", "45%"], ["3", "Wyckoff", "พฤ. SOW · ศ. AR · จ. ปฏิเสธที่ 3,748 = UTAD/LPSY", "Distribution → Markdown", "1D", "เด้ง Vol เบา", "ขายที่ LPSY ใหม่ 3,684–3,690", "🟡 รอ", "จ. 0.52M", "45%"], ["4", "Elliott", "A 3,854→3,642 · B →3,748 (จบ) · C กำลังเดิน", "Wave C", "4H", "C = A × 0.618 ≈ 3,617", "ขายตอนเด้งใน C", "🟡 รอ", "—", "40%"], ["5", "Fibonacci", "38.2% 3,690 · 50% 3,701 ของขาลงเมื่อวาน", "Retracement", "1H", "แท่งกลับตัวที่ 3,690", "S1 ใน P9", "🟡 รอ", "—", "45%"], ["6", "EMA Trend", "1D ใต้ EMA21 ≈3,745 · H1 ใต้ EMA21 3,683 / EMA55 3,701", "Trend ลง", "1D/1H", "H1 เด้งแตะ EMA21 แล้วปฏิเสธ", "ขาย 3,684", "🟡 รอ", "—", "45%"], ["7", "RSI", "H1 35 ใกล้ Oversold · ยังไม่ Divergence", "ต่ำ", "1H", "RSI \u003c 30 ที่ 3,642 + Bullish Div", "ซื้อหลังกวาด", "🟡 รอ", "—", "—"], ["8", "S/R Flip", "3,680–3,686 (โลว์ พฤ.) จากรับกลายเป็นต้าน", "Flip", "1H", "Retest แล้วปฏิเสธ", "ขาย 3,684–3,690", "🟡 รอ", "—", "45%"], ["9", "Liquidity Sweep", "Stop ฝั่ง Long ใต้ 3,642 (PWL) · EQL 3,654", "Asia", "5m/15m", "กวาด 3,642 แล้วกลับเหนือ", "ซื้อ 3,638–3,644", "🟡 รอ", "—", "35%"], ["10", "Supply / Demand", "Supply 3,700–3,715 · Demand 3,630–3,646", "Range", "4H", "ราคาถึงโซน", "ตามโซน", "🟡 รอ", "—", "—"], ["11", "Price Action", "รอ Engulfing / Pin Bar ที่ขอบโซน", "Trigger", "5m", "แท่งกลับตัวปิดยืนยัน", "ตาม P11", "🟡 รอ", "—", "—"], ["12", "Asia Range", "กรอบ 3,658–3,665 (เพิ่งเปิด)", "Asia", "5m/15m", "รอกรอบชัด 2–3 ชม.", "ขอบกรอบเท่านั้น", "🟡 รอ", "Vol ต่ำ", "—"], ["13", "Volume / ข่าว", "ทุบ จ. Vol สูงช่วง US · คืนนี้ PPI 20:30 น.", "ก่อนข่าว", "1H", "PPI ต่ำกว่าคาด = ทองขึ้น", "ปิดก่อน 20:30 น.", "⚠ ระวัง", "—", "—"]], "plan": "🔴 9/13 เอียงขาย ที่ 3,684–3,701 · 🟢 ซื้อได้เฉพาะหลังกวาด 3,642", "risk": "Setup Asia ยังไม่ผ่าน Backtest"}, {"id": "p3", "short": "3 จุดเข้าดีที่สุด", "title": "🎯 Part 3: จุดเข้า Buy/Sell ที่ดีที่สุด", "cols": ["⚙️ คำสั่ง", "ประเภทแผน", "TF จุดเข้า", "📍 Entry", "🎯 TP", "❌ SL", "✅ Win %", "📝 หมายเหตุ", "✅ สถานะ", "📶 Volume (TF)", "🔮 มุมมอง + โอกาสเกิด"], "rows": [["🔴 SELL Limit 🔥🔥", "หลัก: เด้งขึ้นไปขาย (Fib 38.2% + EMA21 H1 + S/R Flip)", "5m", "3,684–3,690", "TP1 3,682 (+$5) · TP2 3,665 · TP3 3,646", "3,695", "55% (TP1) / 40% (TP2)", "3 ปัจจัย: Fib 38.2% 3,690 · EMA21 H1 3,683 · โลว์ พฤ. 3,681", "🟡 รอราคา", "ต้องเห็นเด้ง Vol เบา + แท่งปฏิเสธ", "45%"], ["🟢 BUY Limit 🔥", "รอง: ซื้อหลังกวาด PWL (Bull OB + Fib 50% ใหญ่ 3,641)", "5m", "3,638–3,644", "TP1 3,646 (+$5) · TP2 3,660 · TP3 3,683", "3,633", "50% (TP1) / 35% (TP2)", "ต้องกวาดใต้ 3,642 แล้วปิดกลับเหนือ", "🟡 รอราคา", "ต้องเห็นไส้ล่าง + RSI Div", "35%"], ["⛔ ห้ามเข้า", "Death Valley", "—", "3,648–3,678", "—", "—", "—", "ราคาตอนนี้ 3,659 อยู่ในโซนนี้", "⛔ ห้ามเทรด", "—", "—"], ["🔄 Breakdown / Breakout", "H1 ปิดใต้ 3,636 หรือเหนือ 3,702", "1H", "รอ Retest", "ลง 3,631 / 3,600 · ขึ้น 3,712 / 3,748", "ตามโครงสร้าง", "—", "ห้ามไล่ราคา", "🔄 รอรอบใหม่", "—", "20%"]], "plan": "🔴 SELL 3,684–3,690 · SL 3,695", "risk": "เสียสูงสุด $40 (2%) ที่ 0.05 Lot"}, {"id": "p4", "short": "4 Pattern", "title": "📕 Part 4: Chart Pattern + Staging + ประเภท Reversal", "cols": ["TF", "⛳ Chart Pattern", "🔍 ความหมายกลยุทธ์", "⏱ สถานะ Pattern", "🔄 Staging + ประเภท Reversal"], "rows": [["1D", "ABC: B จบที่ 3,748 → C กำลังลง", "C มักยาว 0.618–1.0 เท่าของ A (3,617 / 3,536)", "⏱ C กำลังเดิน", "Stage 4: Markdown ถ้าหลุด 3,642"], ["4H", "Lower High 3,748 + Bear Flag?", "เด้งอ่อนแล้วลงต่อ", "⏱ กำลังก่อตัว", "Continuation ลง"], ["1H", "ขาลงต่อเนื่อง · เริ่มชะลอที่ 3,654", "อาจเป็น Double Bottom 3,642–3,654", "⏱ รอ", "Reversal ขึ้นได้เฉพาะหลังกวาด 3,642"], ["5m", "กรอบ Asia 3,658–3,665", "ยังไม่มี Pattern", "⏱ รอ", "—"]], "plan": "🟡 รอ Pattern ที่ 3,684–3,690 หรือ 3,642", "risk": "Pattern ยังไม่ยืนยัน"}, {"id": "p5", "short": "5 Dow", "title": "📊 Part 5: Dow Theory Summary (1D → 5m)", "cols": ["TF", "🔁 โครงสร้างเทรนด์", "🌀 โครงสร้าง 6 Swing", "🔻 แนวรับสำคัญ", "🔺 แนวต้านสำคัญ", "✅ สถานะ", "📶 Volume (TF)", "🔮 มุมมอง + โอกาสเกิด"], "rows": [["1D", "🔴 ขาลงหลัก", "L 3,427 → H 3,854 → L 3,642 → H 3,748 (LH) → ?", "3,642", "3,748", "🟡 รอ", "จ. 0.52M", "หลุด 3,642 = ยืนยันลงต่อ"], ["4H", "🔴 ลง", "H 3,748 → L 3,654", "3,654 / 3,642", "3,690 / 3,712", "🟡 รอ", "—", "LH ใหม่ใต้ 3,712"], ["1H", "🔴 ลง", "H 3,748 → L 3,680 → H 3,718 (LH) → L 3,654 (LL)", "3,654", "3,683 / 3,701", "🟡 รอ", "Vol ต่ำ", "รอเด้งไปทำ LH"], ["15m", "⚪ แกว่ง", "กรอบ 3,654–3,672", "3,654", "3,672", "🟡 รอ", "—", "—"], ["5m", "⚪ Asia", "3,658–3,665", "3,658", "3,665", "🟡 รอ", "ต่ำ", "รอกรอบ"]], "plan": "🟡 รอ", "risk": "—"}, {"id": "p6", "short": "6 SMC", "title": "🧲 Part 6: Smart Money Concept Summary", "cols": ["TF", "🔁 SMC Structure", "🔍 OB Zone", "⚡ FVG Zone", "🧲 พฤติกรรมเจ้า", "✅ สถานะ", "📶 Volume (TF)", "🔮 มุมมอง + โอกาสเกิด"], "rows": [["4H", "CHoCH ลงที่ 3,700 · LH 3,748", "Bear OB 3,700–3,715 · Bull OB 3,646–3,665", "Bear FVG 3,683–3,700", "ขายที่ 3,748 แล้วไล่ Stop Long ล่าง", "🟡 รอ", "—", "ลงต่อ 50%"], ["1H", "BOS ลงที่ 3,680", "Bear OB 3,683–3,690 🔥", "Bear FVG 3,671–3,683", "เด้งไปเติม FVG แล้วขายต่อ", "🟡 รอ", "—", "แตะ 3,684 ก่อน 45%"], ["15m", "Range", "—", "—", "สะสม Stop สองฝั่ง 3,654/3,672", "🟡 รอ", "—", "—"], ["Liquidity", "EQL 3,654–3,658 · PWL 3,642", "—", "—", "ล่า Stop ใต้ 3,642 ก่อนเด้ง", "🟡 รอ", "—", "35%"]], "plan": "🔴 ขายที่ Bear OB 3,683–3,690", "risk": "—"}, {"id": "p7", "short": "7 Reversal", "title": "🔄 Part 7: สรุป Reversal Trading Plan", "cols": ["กลุ่ม TF", "ประเภท Reversal", "กลยุทธ์", "📍 Entry", "🎯 TP", "❌ SL", "✅ Win %", "📝 หมายเหตุ", "✅ สถานะ", "📶 Volume (TF)", "🔮 มุมมอง + โอกาสเกิด"], "rows": [["HTF 1D/4H", "Top (LH ใหม่ใต้ EMA21 1D)", "ขายเมื่อราคาถึง", "3,740–3,748", "3,700 / 3,665", "3,756", "50%", "ไกล $80+", "🔄 รอรอบใหม่", "—", "15%"], ["MTF 1H", "Bottom (กวาด PWL + Bull OB)", "ซื้อหลังกวาด", "3,638–3,644", "3,660 / 3,683", "3,633", "45%", "Fib 50% ใหญ่ 3,641", "🟡 รอราคา", "—", "35%"], ["LTF 5m", "กลับตัวที่ 3,684–3,690", "ขาย Pin Bar / Engulfing", "3,684–3,690", "3,665 / 3,646", "3,695", "45%", "ตรงกับ P3", "🟡 รอราคา", "ต้องเห็นแท่งปฏิเสธ", "45%"]], "plan": "🟡 รอ", "risk": "—"}, {"id": "p8", "short": "8 Vol / MM", "title": "📶 Part 8: Volume Profile · Order Flow · MM Trap", "cols": ["⚙️ คำสั่ง", "ประเภทแผน", "TF จุดเข้า", "📍 Entry", "🎯 TP", "❌ SL", "✅ Win %", "📝 หมายเหตุ", "✅ สถานะ", "📶 Volume (TF)", "🔮 มุมมอง + โอกาสเกิด"], "rows": [["Volume Profile", "HVN (ประมาณจาก Vol H1) 3,700–3,715", "15m", "—", "—", "—", "—", "เหนือ 3,690 เข้าโซน Vol หนา ราคาจะช้าลง", "🟡 รอ", "H1", "—"], ["Order Flow", "จ. ทุบหนักช่วง US (20:00–23:00 น.)", "1H", "—", "—", "—", "—", "แรงขายยังคุม", "🟡 รอ", "1H", "เอียงลง"], ["MM Trap", "ล่อซื้อเด้งไป 3,684–3,690 แล้วตบ", "5m", "ขายหลังเด้ง 3,684–3,690", "3,665", "3,695", "45%", "ต้องเห็นไส้บน", "🟡 รอ", "5m", "45%"], ["MM Trap (กลับด้าน)", "ล่อขายใต้ 3,642 แล้วเด้ง", "5m", "ซื้อหลังกวาด 3,638–3,644", "3,660", "3,633", "40%", "ต้องเห็นไส้ล่าง", "🟡 รอ", "5m", "35%"]], "plan": "🔴 เอียงขายตาม Vol", "risk": "Vol Profile เป็นค่าประมาณ"}, {"id": "p9", "short": "9 Short Setup", "title": "🔴 Part 9: Short Setup Plan (OB Zone + MM Trap)", "cols": ["#", "⚙️ กลยุทธ์หลัก", "TF", "📍 Entry (Limit Sell)", "🎯 TP", "❌ SL", "✅ RR Ratio", "🧲 พื้นที่สำคัญ", "✅ สถานะ", "📶 Volume (TF)", "🔮 มุมมอง + เหตุผล + โอกาสเกิด"], "rows": [["S1 🔥🔥", "Fib 38.2% + EMA21 H1 + S/R Flip", "5m", "3,684–3,690", "3,682 / 3,665 / 3,646", "3,695", "1:0.6 / 1:2.75 / 1:5.1", "3,681–3,690", "🟡 รอราคา", "เด้ง Vol เบา", "3 ปัจจัยซ้อน 45%"], ["S2 🔥", "Fib 50–61.8% + Bear OB 4H", "5m", "3,700–3,708", "3,695 / 3,683 / 3,665", "3,716", "1:1 / 1:2.5 / 1:4.8", "3,700–3,715", "🔄 ถ้าทะลุ S1", "—", "25%"], ["S3", "Breakdown: H1 ปิดใต้ 3,636", "15m", "Retest 3,642", "3,631 / 3,600", "3,650", "1:1.4 / 1:5.3", "3,636–3,646", "🔄 รอรอบใหม่", "ต้อง Vol สูง", "25%"]], "plan": "🔴 S1 3,684–3,690", "risk": "—"}, {"id": "p10", "short": "10 เลือกฝั่ง", "title": "⚖️ Part 10: เลือก Short หรือ Long เพราะอะไร", "cols": ["#", "⚙️ กลยุทธ์หลัก", "TF", "📍 Entry", "🎯 TP", "❌ SL", "✅ RR Ratio", "🧲 พื้นที่สำคัญ", "✅ สถานะ", "📶 Volume (TF)", "🔮 มุมมอง + เหตุผล + โอกาสเกิด"], "rows": [["✅ เลือก SHORT 🔥🔥🔥", "S1: Fib 38.2% + EMA21 H1 + S/R Flip", "5m", "3,684–3,690", "3,682 / 3,665", "3,695", "1:0.6 / 1:2.75", "3,681–3,690", "🟡 รอราคา", "ทุบ จ. ช่วง US", "1D ทำ LH + ใต้ EMA ทุก TF 45%"], ["⚠ LONG เป็นแผนรอง", "ซื้อหลังกวาด PWL", "5m", "3,638–3,644", "3,646 / 3,660", "3,633", "1:0.6 / 1:2.4", "3,636–3,646", "🟡 รอราคา", "—", "สวนเทรนด์ ไม้เล็ก ปิดเร็ว 35%"]], "plan": "🔴 SHORT เป็นหลัก", "risk": "ถ้า H1 ปิดเหนือ 3,702 ยกเลิก Short"}, {"id": "p11", "short": "11 Scalp M5", "title": "⚡ Part 11: แผน Scalping M5 + บันได Lot (บัญชี $2,000)", "cols": ["⚙️ ไม้", "Lot", "เงื่อนไขเข้า", "📍 Entry", "🎯 TP", "❌ SL", "💵 ได้ / เสีย", "📝 หมายเหตุ", "✅ สถานะ"], "rows": [["🔴 ไม้ 1 (SELL)", "0.05", "ราคา 3,684–3,690 + M5 Bearish Engulfing / Pin Bar", "3,687", "3,682 (+$5)", "3,695 ($8)", "+$25 / −$40 (2%) · TP2 3,665 = +$110 (1:2.75)", "ถึง TP1 → ย้าย SL ไป Breakeven", "🟡 รอ"], ["🔴 ไม้ 2 (เพิ่มตอนกำไร)", "0.03", "ไม้ 1 กำไร + M5 ทำ LH ใต้ 3,678", "3,675", "3,658", "3,683", "+$51 / −$24", "เพิ่มเฉพาะตอนกำไร ห้ามถัวขาดทุน", "🟡 รอ"], ["🔴 ไม้ 3 (เพิ่มตอนกำไร)", "0.02", "H1 ปิดใต้ 3,654 แล้ว Retest", "3,656", "3,642", "3,664", "+$28 / −$16", "รวม 0.10 Lot · ไม่เกินนี้", "🟡 รอ"], ["🟢 BUY (แผนรอง)", "0.05", "กวาดใต้ 3,642 + M5 Bullish Engulfing ปิดกลับเหนือ", "3,641", "3,646 (+$5)", "3,633 ($8)", "+$25 / −$40 (2%) · TP2 3,660 = +$95 (1:2.4)", "สวน 1D ปิดเร็ว ไม่เพิ่มไม้", "🟡 รอ"], ["🛑 หยุดวันนี้", "—", "ขาดทุนรวม $80 (4%) · ปิดทุกออเดอร์ก่อน 20:30 น. (PPI)", "—", "—", "—", "−$80", "ครบแล้วหยุดเทรดทั้งวัน", "—"]], "plan": "🟡 รอ · 0.05 Lot = $5 ต่อ $1", "risk": "ข่าว PPI 20:30 น. → ห้ามถือข้ามข่าว"}, {"id": "p12", "short": "สรุป", "title": "✅ สรุปทุก Part: ซื้อ / ขาย / รอ", "cols": ["Part", "หัวข้อ", "สรุป", "สถานะ"], "rows": [["1", "แนวโน้มทุก TF", "1D ทำ LH 3,748 · 4H/1H ลง · ราคาใกล้ฐาน 3,642", "🟡 รอ"], ["2", "13 กลยุทธ์", "9/13 เอียงขายที่ 3,684–3,701", "🔴 เอียงขาย"], ["3", "จุดเข้า", "ขาย 3,684–3,690 · ซื้อหลังกวาด 3,638–3,644", "🟡 รอ"], ["4", "Pattern", "ABC: C กำลังลง เป้า 3,617", "🔴 เอียงขาย"], ["5", "Dow", "1D LH ใหม่ · 1H LL", "🔴 เอียงขาย"], ["6", "SMC", "Bear OB 3,683–3,690 คือจุดขาย", "🔴 เอียงขาย"], ["7", "Reversal", "ขาย 3,684–3,690 / ซื้อหลังกวาด 3,642", "🟡 รอ"], ["8", "Volume / MM", "ทุบหนักช่วง US · ระวังกวาด 3,642", "🔴 เอียงขาย"], ["9", "Short Setup", "S1 3,684–3,690 · S2 3,700–3,708", "🟡 รอ"], ["10", "เลือกฝั่ง", "SHORT หลัก · LONG รอง", "🔴 SHORT"], ["11", "M5 + Lot", "0.05 → 0.03 → 0.02 เฉพาะตอนกำไร · ปิดก่อน PPI", "🟡 รอ"], ["🔥", "ตอนนี้", "3,659 · กลางโซน · ห้ามเข้า", "🟡 รอ"]], "plan": "🟡 รอ → 🔴 ขาย 3,684–3,690", "risk": "ข่าว: อ. 20:30 PPI · พ. 20:30 ยอดค้าปลีก · พฤ. 20:30 Housing Starts", "note": "⚠ % เป็นการประเมิน ไม่ใช่สถิติ · Setup ขอบกรอบช่วง Asia ยังไม่ผ่าน Backtest · EMA21 1D เป็นค่าประมาณ"}]};window.SC_AT="15/12/26 06:24 น.";</script>
+<script>
+{
+const $=id=>document.getElementById(id), root=document.documentElement;
+const esc=s=>String(s??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cls=t=>/ซื้อ|BUY|🟢/.test(t)?'s-buy':/ขาย|SELL|🔴/.test(t)?'s-sell':'s-wait';
+const save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const toast=m=>{const t=$('toast');t.textContent=m;t.style.opacity=1;setTimeout(()=>t.style.opacity=0,1800)};
+let data=null;
+
+const themes=[['','🌓 อัตโนมัติ'],['light','☀️ สว่าง'],['dark','🌙 มืด']];
+const showTheme=()=>{const cur=root.dataset.theme||'';$('theme').textContent=(themes.find(t=>t[0]===cur)||themes[0])[1]};
+$('theme').onclick=()=>{const cur=root.dataset.theme||'';const i=(themes.findIndex(t=>t[0]===cur)+1)%3;const v=themes[i][0];if(v)root.dataset.theme=v;else delete root.dataset.theme;save('sc-theme',v);showTheme()};
+showTheme();
+const fs=d=>{const c=parseInt(getComputedStyle(root).getPropertyValue('--fs'))||16;const n=Math.min(24,Math.max(12,c+d));root.style.setProperty('--fs',n+'px');save('sc-fs',n);toast('ขนาดตัวอักษร '+n+'px')};
+$('fsm').onclick=()=>fs(-1);$('fsp').onclick=()=>fs(1);
+$('toggle').onclick=()=>{const ds=[...document.querySelectorAll('details')];const open=ds.some(d=>d.open);ds.forEach(d=>d.open=!open);$('toggle').textContent=open?'▸ ขยายทั้งหมด':'▾ ย่อทั้งหมด'};
+$('up').onclick=()=>scrollTo({top:0,behavior:'smooth'});
+
+function fresh(){
+  if(!data?.meta?.iso)return;
+  const mins=Math.round((Date.now()-new Date(data.meta.iso))/60000);
+  const txt=mins<1?'อัปเดตเมื่อสักครู่':mins<60?`อัปเดตเมื่อ ${mins} นาทีที่แล้ว`:`อัปเดตเมื่อ ${Math.floor(mins/60)} ชม. ${mins%60} นาทีที่แล้ว`;
+  const f=$('fresh');f.textContent=(mins>180?'⚠ ข้อมูลเก่า · ':'⏱ ')+txt;f.className='fresh'+(mins>180?' old':'');
+}
+$('copy').onclick=async()=>{
+  if(!data)return;const m=data.meta;
+  const p11=data.parts.find(p=>p.id==='p11');
+  const lines=[`${m.title}`,`${m.time} · ราคา ${m.price}`,`สถานะ: ${m.verdict.label}`,m.verdict.why,...(m.quick||[]).map(q=>`${q.label}: ${q.value} ${q.sub||''}`)];
+  if(p11)lines.push('— แผน M5 —',...p11.rows.map(r=>r.join(' | ')));
+  try{await navigator.clipboard.writeText(lines.join('\n'));toast('คัดลอกแผนแล้ว ✓')}catch(e){toast('คัดลอกไม่ได้ในเบราว์เซอร์นี้')}
+};
+
+function render(d){
+  data=d;const m=d.meta;
+  $('title').textContent=m.title;
+  $('meta').textContent=`${m.time} (UTC+7) · รอบ ${m.round} · ${m.version} · บัญชี $${m.account} · ข้อมูล ${m.symbol}`;
+  $('price').innerHTML=`${esc(m.price)}<small>${esc(m.symbol)} · ${esc(m.time)}</small>`;
+  const st=$('stamp');st.textContent=m.verdict.label;st.className='stamp '+cls(m.verdict.label);
+  $('why').textContent=m.verdict.why;
+  $('quick').innerHTML=(m.quick||[]).map(q=>`<div class="q ${esc(q.kind)}"><b>${esc(q.label)}</b><span>${esc(q.value)}</span><small>${esc(q.sub)}</small></div>`).join('');
+  $('bar').innerHTML=d.scenarios.map(s=>`<div class="b-${esc(s.kind)}" style="width:${+s.pct||0}%" title="${esc(s.name)}">${esc(s.name)} ${+s.pct||0}%</div>`).join('');
+  $('nav').innerHTML=d.parts.map(p=>`<a href="#${esc(p.id)}">${esc(p.short)}</a>`).join('');
+  $('parts').innerHTML=d.parts.map(p=>`<details id="${esc(p.id)}" open><summary><h2>${esc(p.title)}</h2><span class="st">${esc(p.plan?p.plan.split('·')[0]:'')}</span></summary><div class="body">
+    <div class="scroll"><table class="stack"><thead><tr>${p.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead>
+    <tbody>${p.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    ${p.plan||p.risk?`<div class="close"><div><b>🎯 แผนหลักตอนนี้</b>${esc(p.plan)}</div><div><b>🥇 ความเสี่ยง</b>${esc(p.risk)}</div></div>`:''}
+    ${p.note?`<p class="note">${esc(p.note)}</p>`:''}</div></details>`).join('');
+  if(m.source)$('foot').textContent=m.source+' · ⚠ ไม่ใช่คำแนะนำการลงทุน · การเทรดมีความเสี่ยงสูง · % เป็นการประเมิน ไม่ใช่การรับประกัน';
+  fresh();if(!window._fi)window._fi=setInterval(fresh,60000);
+  if(location.hash){const t=document.querySelector(location.hash);if(t){t.open=true;t.scrollIntoView()}}
+}
+document.addEventListener('click',e=>{const a=e.target.closest('nav a');if(a){const t=document.querySelector(a.getAttribute('href'));if(t)t.open=true}});
+function snapshot(){
+  const c=root.cloneNode(true);
+  c.querySelectorAll('script,.tools,#up,#toast').forEach(e=>e.remove());
+  c.querySelectorAll('details').forEach(e=>e.setAttribute('open',''));
+  c.removeAttribute('data-theme');c.style.removeProperty('--fs');
+  const n=document.createElement('p');n.className='note';
+  n.textContent='📄 แผน ณ เวลาที่เผยแพร่ '+new Date().toLocaleString('th-TH')+' · ราคาเปลี่ยนตลอด ใช้ประกอบการตัดสินใจเท่านั้น';
+  c.querySelector('main')?.after(n);
+  return '<!DOCTYPE html>\n'+c.outerHTML;
+}
+let dl=null;
+const fname=()=>{const m=data?.meta||{};const sym=(m.symbol||'SC').split(':').pop();const d=new Date(),z=n=>String(n).padStart(2,'0');return `SC-${sym}_${z(d.getDate())}-${z(d.getMonth()+1)}-${z(d.getFullYear()%100)}_${z(d.getHours())}-${z(d.getMinutes())}.html`};
+$('exp').onclick=async()=>{
+  if(!data)return;const html=snapshot();
+  if(dl){try{await dl.save({filename:fname(),data:new Blob([html])});toast('ส่งออกแล้ว ✓ กด ⬆ อัปโหลด เพื่อขึ้นหน้าสาธารณะ')}catch(e){toast(e&&e.code==='declined'?'ยกเลิกการส่งออก':'ส่งออกไม่ได้ในหน้านี้ ('+(e&&e.code||'error')+')')}}
+  else{try{await navigator.clipboard.writeText(html);toast('คัดลอกโค้ด HTML แล้ว ✓ วางเป็นไฟล์ .html ได้เลย')}catch(e){toast('ส่งออกไม่ได้ในเบราว์เซอร์นี้')}}
+};
+$('exp').hidden=false;
+if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d;if(!d)$('exp').textContent='📄 คัดลอก HTML'}).catch(()=>{$('exp').textContent='📄 คัดลอก HTML'});
+else $('exp').textContent='📄 คัดลอก HTML';
+let mcp=null,busy=0;
+if(window.claude&&claude.use)claude.use('mcp').then(m=>{mcp=m}).catch(()=>{});
+const num=v=>+String(v).replace(/,/g,'');
+function findClose(o,d=0){if(!o||d>5)return null;if(typeof o==='string'){try{return findClose(JSON.parse(o),d+1)}catch(e){return null}}
+  if(Array.isArray(o)){for(const x of o){const v=findClose(x,d+1);if(v!=null)return v}return null}
+  if(typeof o==='object'){if(typeof o.close==='number')return o;for(const k in o){const v=findClose(o[k],d+1);if(v!=null)return v}}return null}
+function markLive(p){
+  const cards=[...$('quick').children];let hit=null;
+  (data.meta.quick||[]).forEach((q,i)=>{const n=String(q.value).match(/[\d,.]+/g);cards[i]?.classList.remove('hit');
+    if(n&&n.length>=2){const a=num(n[0]),b=num(n[1]);if(p>=Math.min(a,b)&&p<=Math.max(a,b)){cards[i]?.classList.add('hit');hit=hit||q.label}}});
+  return hit;
+}
+const hm=()=>new Date().toLocaleTimeString('th-TH');
+$('ref').onclick=async()=>{
+  if(busy||!data)return;busy=1;$('ref').textContent='⏳ กำลังโหลด…';
+  const old=data.meta.iso;let msg='';
+  try{
+    const cur=syms.find(x=>data.meta.symbol.endsWith(x.id))||syms[0];
+    render(await getJ(cur.file));
+    msg=data.meta.iso!==old?'🆕 มีแผนใหม่ รอบ '+data.meta.time:'แผนยังเป็นรอบ '+data.meta.time+' (ยังไม่มีรอบใหม่)';
+    if(!mcp)msg+=' · ⚠ ราคาสดไม่พร้อม (ต้องเปิดใน claude.ai และกดอนุญาต TradingView)';
+    else{
+      const r=await mcp.callTool('Tradingview','mcp-tv-get-symbol-data',{symbol:data.meta.symbol,columns:['close','change']});
+      const o=findClose(r&&r.payload!==undefined?r.payload:r);
+      if(!o)msg+=' · ⚠ อ่านราคาสดไม่ได้';
+      else{
+        const p=o.close,hit=markLive(p),plan=num(data.meta.price),d=p-plan;
+        const P=$('price');P.innerHTML=`${esc(p.toLocaleString('en-US',{maximumFractionDigits:2}))}<small>📡 ราคาสด ${esc(hm())} · ตอนทำแผน ${esc(data.meta.price)} (${d>=0?'+':''}${esc(d.toFixed(1))})</small>`;
+        P.classList.remove('flash');void P.offsetWidth;P.classList.add('flash');
+        const L=$('live');L.hidden=false;L.className='fresh';
+        L.textContent=`📡 ${typeof o.change==='number'?'วันนี้ '+(o.change>=0?'+':'')+o.change.toFixed(2)+'% · ':''}${hit?'อยู่ใน '+hit:'ไม่อยู่ในโซนแผน'}`;
+        msg+=' · ✅ ราคาสด';
+      }
+    }
+  }catch(e){const t=String(e&&(e.message||e.code)||'error');msg+=' · ❌ ราคาสดไม่ได้: '+(/quota|limit|429/i.test(t)?'โควตา TradingView วันนี้หมด (รีเซ็ตพรุ่งนี้)':/auth|grant|denied|permission/i.test(t)?'ยังไม่ได้อนุญาต TradingView':t.slice(0,120))}
+  $('stat').textContent='🔄 กดรีเฟรชเมื่อ '+hm()+' · '+msg;toast('รีเฟรชแล้ว '+hm());
+  setTimeout(()=>{busy=0;$('ref').textContent='🔄 รีเฟรช'},5000);
+};
+const getJ=u=>fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+function load(sym){
+  const s=syms.find(x=>x.id===sym)||syms[0];
+  try{localStorage.setItem('sc-sym',s.id)}catch(e){}
+  for(const b of $('pairs').children)b.setAttribute('aria-selected',b.dataset.id===s.id);
+  const ok=u=>typeof u==='string'&&u.startsWith('https://');
+  $('pub').hidden=!ok(s.pub);if(ok(s.pub))$('pub').href=s.pub;
+  $('upl').hidden=!ok(upl);if(ok(upl))$('upl').href=upl;
+  $('meta').textContent='กำลังโหลด '+s.id+'…';$('live').hidden=true;
+  getJ(s.file).then(render).catch(e=>{$('meta').textContent='โหลดข้อมูล '+s.id+' ไม่สำเร็จ ('+e.message+') ลองรีเฟรชอีกครั้ง'});
+}
+let syms=[{id:'XAUUSD',label:'🥇 XAUUSD',file:'data.json'}],upl='';
+if(window.SC_DATA){root.classList.add('static');render(window.SC_DATA);const n=document.createElement('p');n.className='note';n.textContent='📄 แผน ณ เวลาที่เผยแพร่ '+(window.SC_AT||'')+' · ราคาเปลี่ยนตลอด ใช้ประกอบการตัดสินใจเท่านั้น';document.querySelector('main')?.after(n)}
+else getJ('symbols.json').then(j=>{if(Array.isArray(j.symbols)&&j.symbols.length)syms=j.symbols;upl=j.upload||''}).catch(()=>{}).finally(()=>{
+  $('pairs').innerHTML=syms.length>1?syms.map(x=>`<button role="tab" data-id="${esc(x.id)}">${esc(x.label)}</button>`).join(''):'';
+  $('pairs').onclick=e=>{const b=e.target.closest('button');if(b)load(b.dataset.id)};
+  let want=new URLSearchParams(location.search).get('s');
+  if(!want)try{want=localStorage.getItem('sc-sym')}catch(e){}
+  load(want);
+});
+}
+</script>
+</body>
+</html>
