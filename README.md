@@ -12,8 +12,9 @@ Upload a new HTML file and every link updates itself. Pages that people already 
 |---|---|
 | Latest XAUUSD | https://silomgoldtrade.github.io/trade-plan/xauusd/ |
 | Latest BTCUSD | https://silomgoldtrade.github.io/trade-plan/btcusd/ |
+| Privacy policy (Facebook app) | https://silomgoldtrade.github.io/trade-plan/privacy/ |
 
-Only these two pages exist. There is no home page or archive, so viewers cannot browse other or older plans (any other address shows 404). These links never change. Send them once and pin them in your LINE or Telegram group.
+Only these pages exist. There is no home page or archive, so viewers cannot browse other or older plans (any other address shows 404). These links never change. Send them once and pin them in your LINE or Telegram group.
 ลิงก์ไม่เปลี่ยน ส่งครั้งเดียวแล้วปักหมุดไว้ในกลุ่มได้เลย
 
 ## Workflow · ขั้นตอน

@@ -4,6 +4,7 @@
 Output (in _site/), and nothing else, so visitors cannot browse other plans:
   xauusd/index.html   latest XAUUSD plan  (fixed link, auto-refreshes)
   btcusd/index.html   latest BTCUSD plan  (fixed link, auto-refreshes)
+  privacy/index.html  privacy policy of the Facebook app (from static/)
   version.json        stamp per pair, polled by open pages to auto-update
 There is deliberately no home page or archive: any other URL is a 404.
 
@@ -27,6 +28,7 @@ from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent.parent
 UPLOADS = ROOT / "uploads"
+STATIC = ROOT / "static"     # copied as is, e.g. static/privacy/ -> /privacy/
 BANNERS = ROOT / "banners"   # affiliate banner images; one is picked at random per page view
 AFF = "https://one.toexness.com/a/phlc3bp6"
 SITE = ROOT / "_site"
@@ -211,7 +213,9 @@ def placeholder(label: str) -> str:
 def main() -> int:
     if SITE.exists():
         shutil.rmtree(SITE)
-    SITE.mkdir()
+    if STATIC.is_dir():
+        shutil.copytree(STATIC, SITE)
+    SITE.mkdir(exist_ok=True)
     (SITE / ".nojekyll").write_text("")
     ads = []
     if BANNERS.is_dir():
